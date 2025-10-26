@@ -3,22 +3,11 @@ import type { App } from "vue";
 import { createPinia } from "pinia";
 import {
   definePluginContext,
-  addMainMenuEntry,
-  addMediaItemContextMenuEntry,
-  addImmersiveMenuEntry,
-  addImmersiveLayout,
   addCustomButton,
-  createModal,
   useCiderAudio,
 } from "@ciderapp/pluginkit";
-import HelloWorld from "./components/HelloWorld.vue";
-import MySettings from "./components/MySettings.vue";
-import ModalExample from "./components/ModalExample.vue";
-import CustomImmersiveLayout from "./components/CustomImmersiveLayout.vue";
-import CustomPage from "./pages/CustomPage.vue";
+import SpeedPitchControl from "./components/SpeedPitchControl.vue";
 import PluginConfig from "./plugin.config";
-import ComponentBasedModal from "./components/ComponentBasedModal.vue";
-import ComponentsShowcase from "./pages/ComponentsShowcase.vue";
 
 /**
  * Initializing a Vue app instance so we can use things like Pinia.
@@ -36,30 +25,10 @@ function configureApp(app: App) {
  * Custom Elements that will be registered in the app
  */
 export const CustomElements = {
-  "hello-world": defineCustomElement(HelloWorld, {
+  "speed-pitch-settings": defineCustomElement(SpeedPitchControl, {
     /**
      * Disabling the shadow root DOM so that we can inject styles from the DOM
      */
-    shadowRoot: false,
-    configureApp,
-  }),
-  "modal-example": defineCustomElement(ModalExample, {
-    shadowRoot: false,
-    configureApp,
-  }),
-  "page-helloworld": defineCustomElement(CustomPage, {
-    shadowRoot: false,
-    configureApp,
-  }),
-  "page-components": defineCustomElement(ComponentsShowcase, {
-    shadowRoot: false,
-    configureApp,
-  }),
-  "immersive-layout": defineCustomElement(CustomImmersiveLayout, {
-    shadowRoot: false,
-    configureApp,
-  }),
-  "component-based-modal": defineCustomElement(ComponentBasedModal, {
     shadowRoot: false,
     configureApp,
   }),
@@ -84,7 +53,7 @@ const { plugin, setupConfig, customElementName, goToPage, useCPlugin } =
       // Explicitly defining our settings element here to avoid issues with module load order
       customElements.define(
         customElementName("settings"),
-        defineCustomElement(MySettings, {
+        defineCustomElement(SpeedPitchControl, {
           shadowRoot: false,
           configureApp,
         })
@@ -95,86 +64,27 @@ const { plugin, setupConfig, customElementName, goToPage, useCPlugin } =
        */
       this.SettingsElement = customElementName("settings");
 
-      addImmersiveLayout({
-        name: "My layout",
-        identifier: "my-layout",
-        component: customElementName("immersive-layout"),
-        type: "normal",
-      });
-
-      // Here we add a new entry to the main menu
-      addMainMenuEntry({
-        label: "Go to my page",
-        onClick() {
-          goToPage({
-            name: "page-helloworld",
-          });
-        },
-      });
-
-      addMainMenuEntry({
-        label: "Modal example",
-        onClick() {
-          const { closeDialog, openDialog, dialogElement } = createModal({
-            escClose: true,
-          });
-          const content = document.createElement(
-            customElementName("modal-example")
-          );
-          // @ts-ignore
-          content._props.closeFn = closeDialog;
-          dialogElement.appendChild(content);
-          openDialog();
-        },
-      });
-
-      addImmersiveMenuEntry({
-        label: "Go to my page",
-        onClick() {
-          goToPage({
-            name: "page-helloworld",
-          });
-        },
-      });
-
-      addMainMenuEntry({
-        label: "Go to Components Showcase",
-        onClick() {
-          goToPage({
-            name: "page-components",
-          });
-        },
-      });
-
-      // Here we add a custom button to the top right of the chrome
+      // Add a custom button to the chrome to quickly access speed/pitch controls
       addCustomButton({
-        element: "♥",
+        element: "⏩",
         location: "chrome-top/right",
-        title: "Click me!",
-        menuElement: customElementName("hello-world"),
+        title: "Speed & Pitch Control",
+        menuElement: customElementName("speed-pitch-settings"),
       });
 
       const audio = useCiderAudio();
       audio.subscribe("ready", () => {
-        console.log("CiderAudio is ready!", audio.context);
-      });
-
-      addMediaItemContextMenuEntry({
-        label: "Send to plugin",
-        onClick(item) {
-          console.log("Got this item", item);
-        },
+        console.log("[Speed & Pitch] CiderAudio is ready!", audio.context);
       });
     },
   });
 
 /**
- * Some boilerplate code for our own configuration
+ * Plugin configuration
  */
 export const cfg = setupConfig({
-  favoriteColor: <"red" | "green" | "blue">"blue",
-  count: <number>0,
-  booleanOption: <boolean>false,
+  speed: <number>1.0,
+  pitchLinked: <boolean>false,
 });
 
 export function useConfig() {
