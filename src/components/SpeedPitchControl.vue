@@ -11,6 +11,9 @@ const speed = ref(cfg.speed);
 const pitchLinked = ref(cfg.pitchLinked);
 const isReady = ref(false);
 
+// Markers for speed slider
+const markers = [0.25, 0.5, 1.0, 1.5, 2.0];
+
 // Check if audio is ready
 onMounted(() => {
   const checkReady = setInterval(() => {
@@ -67,7 +70,12 @@ const pitchInfo = computed(() => {
   <div class="speed-pitch-control q-px-lg plugin-base">
     <div class="control-header">
       <h3 class="control-title">Speed & Pitch Controller</h3>
-      <button class="reset-btn" @click="reset" :disabled="!isReady">
+      <button
+        class="reset-btn"
+        @click="reset"
+        :disabled="!isReady"
+        aria-label="Reset speed and pitch settings"
+      >
         Reset
       </button>
     </div>
@@ -91,13 +99,18 @@ const pitchInfo = computed(() => {
             max="2.0"
             step="0.05"
             class="slider"
+            aria-label="Playback speed"
           />
           <div class="slider-markers">
-            <span>0.25x</span>
-            <span>0.5x</span>
-            <span>1.0x</span>
-            <span>1.5x</span>
-            <span>2.0x</span>
+            <button
+              v-for="marker in markers"
+              :key="marker"
+              @click="speed = marker"
+              :aria-label="`Set speed to ${marker}x`"
+              class="marker-btn"
+            >
+              {{ marker }}x
+            </button>
           </div>
         </div>
       </div>
@@ -264,9 +277,22 @@ const pitchInfo = computed(() => {
 .slider-markers {
   display: flex;
   justify-content: space-between;
+  padding: 0 4px;
+}
+
+.marker-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
   font-size: 0.75rem;
   color: var(--text-secondary, #888);
-  padding: 0 4px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.marker-btn:hover {
+  color: var(--accent-color, #ff4757);
 }
 
 .pitch-toggle {
