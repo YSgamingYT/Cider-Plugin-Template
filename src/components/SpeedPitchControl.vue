@@ -2,6 +2,7 @@
 import { ref, onMounted, watch, computed } from 'vue';
 import { useConfig } from '../main';
 import { getAudioController } from '../utils/audioController';
+import { throttle } from '../utils/throttle';
 
 const cfg = useConfig();
 const audioController = getAudioController();
@@ -29,10 +30,17 @@ onMounted(() => {
   setTimeout(() => clearInterval(checkReady), 10000);
 });
 
-// Watch for speed changes
-watch(speed, (newSpeed) => {
+// Throttled speed update to prevent excessive calls to audio engine and config
+// 100ms throttle means max 10 updates per second, which is smooth enough
+// for audio feedback but saves significant processing.
+const updateSpeedThrottled = throttle((newSpeed: number) => {
   cfg.speed = newSpeed;
   audioController.setSpeed(newSpeed);
+}, 100);
+
+// Watch for speed changes
+watch(speed, (newSpeed) => {
+  updateSpeedThrottled(newSpeed);
 });
 
 // Watch for pitch linked changes
