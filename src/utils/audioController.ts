@@ -40,7 +40,8 @@ export class AudioController {
     // Clamp speed between 0.25 and 4.0
     const clampedSpeed = Math.max(0.25, Math.min(4.0, speed));
     this.audioElement.playbackRate = clampedSpeed;
-    console.log(`[Speed & Pitch] Speed set to ${clampedSpeed}x`);
+    // Removed console log to avoid spamming during throttled slider updates
+    // console.log(`[Speed & Pitch] Speed set to ${clampedSpeed}x`);
   }
 
   /**
