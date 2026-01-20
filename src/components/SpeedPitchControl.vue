@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue';
+import { ref, onMounted, watch, computed, onUnmounted } from 'vue';
 import { useConfig } from '../main';
 import { getAudioController } from '../utils/audioController';
+import throttle from 'lodash/throttle';
 
 const cfg = useConfig();
 const audioController = getAudioController();
@@ -29,10 +30,20 @@ onMounted(() => {
   setTimeout(() => clearInterval(checkReady), 10000);
 });
 
+// Throttled speed update to prevent excessive audio controller calls while dragging
+const throttledSetSpeed = throttle((newSpeed: number) => {
+  audioController.setSpeed(newSpeed);
+}, 100);
+
+// Cleanup throttle on unmount
+onUnmounted(() => {
+  throttledSetSpeed.cancel();
+});
+
 // Watch for speed changes
 watch(speed, (newSpeed) => {
   cfg.speed = newSpeed;
-  audioController.setSpeed(newSpeed);
+  throttledSetSpeed(newSpeed);
 });
 
 // Watch for pitch linked changes
