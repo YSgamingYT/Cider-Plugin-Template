@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue';
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
+import debounce from 'lodash/debounce';
 import { useConfig } from '../main';
 import { getAudioController } from '../utils/audioController';
 
@@ -29,10 +30,20 @@ onMounted(() => {
   setTimeout(() => clearInterval(checkReady), 10000);
 });
 
+// Debounce config saving to prevent excessive writes during slider dragging
+const saveSpeedConfig = debounce((newSpeed: number) => {
+  cfg.speed = newSpeed;
+}, 500);
+
 // Watch for speed changes
 watch(speed, (newSpeed) => {
-  cfg.speed = newSpeed;
   audioController.setSpeed(newSpeed);
+  saveSpeedConfig(newSpeed);
+});
+
+// Ensure pending saves are written when component is unmounted
+onUnmounted(() => {
+  saveSpeedConfig.flush();
 });
 
 // Watch for pitch linked changes
