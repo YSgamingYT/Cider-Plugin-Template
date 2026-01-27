@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue';
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
+import debounce from 'lodash/debounce';
 import { useConfig } from '../main';
 import { getAudioController } from '../utils/audioController';
 
@@ -11,9 +12,11 @@ const speed = ref(cfg.speed);
 const pitchLinked = ref(cfg.pitchLinked);
 const isReady = ref(false);
 
+let checkReady: ReturnType<typeof setInterval> | undefined;
+
 // Check if audio is ready
 onMounted(() => {
-  const checkReady = setInterval(() => {
+  checkReady = setInterval(() => {
     if (audioController.isReady()) {
       isReady.value = true;
 
@@ -29,10 +32,23 @@ onMounted(() => {
   setTimeout(() => clearInterval(checkReady), 10000);
 });
 
+// Debounce config updates to prevent excessive I/O during slider dragging
+const updateConfigSpeed = debounce((newSpeed: number) => {
+  cfg.speed = newSpeed;
+}, 500);
+
 // Watch for speed changes
 watch(speed, (newSpeed) => {
-  cfg.speed = newSpeed;
+  // Update audio immediately for responsiveness
   audioController.setSpeed(newSpeed);
+  // Debounce the config persistence
+  updateConfigSpeed(newSpeed);
+});
+
+// Cleanup
+onUnmounted(() => {
+  if (checkReady) clearInterval(checkReady);
+  updateConfigSpeed.flush();
 });
 
 // Watch for pitch linked changes
