@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue';
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
+import debounce from 'lodash/debounce';
 import { useConfig } from '../main';
 import { getAudioController } from '../utils/audioController';
 
@@ -8,6 +9,16 @@ const audioController = getAudioController();
 
 // Reactive state
 const speed = ref(cfg.speed);
+
+// Debounced config save
+const saveSpeed = debounce((val: number) => {
+  cfg.speed = val;
+}, 1000);
+
+// Flush pending changes on unmount
+onUnmounted(() => {
+  saveSpeed.flush();
+});
 const pitchLinked = ref(cfg.pitchLinked);
 const isReady = ref(false);
 
@@ -31,8 +42,8 @@ onMounted(() => {
 
 // Watch for speed changes
 watch(speed, (newSpeed) => {
-  cfg.speed = newSpeed;
   audioController.setSpeed(newSpeed);
+  saveSpeed(newSpeed);
 });
 
 // Watch for pitch linked changes
@@ -45,6 +56,7 @@ watch(pitchLinked, (newValue) => {
 
 // Reset to defaults
 const reset = () => {
+  saveSpeed.cancel();
   speed.value = 1.0;
   pitchLinked.value = false;
   cfg.speed = 1.0;
