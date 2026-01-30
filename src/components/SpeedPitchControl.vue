@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue';
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
+import debounce from 'lodash/debounce';
 import { useConfig } from '../main';
 import { getAudioController } from '../utils/audioController';
 
@@ -29,26 +30,56 @@ onMounted(() => {
   setTimeout(() => clearInterval(checkReady), 10000);
 });
 
+// Debounced save functions to prevent excessive I/O
+// Performance optimization: Debouncing saves prevents writing to disk/storage
+// on every single slider movement event.
+const saveSpeedConfig = debounce((newSpeed: number) => {
+  cfg.speed = newSpeed;
+}, 1000);
+
+const savePitchConfig = debounce((newValue: boolean) => {
+  cfg.pitchLinked = newValue;
+}, 1000);
+
+// Flush pending saves when component unmounts to ensure data is not lost
+onUnmounted(() => {
+  saveSpeedConfig.flush();
+  savePitchConfig.flush();
+});
+
 // Watch for speed changes
 watch(speed, (newSpeed) => {
-  cfg.speed = newSpeed;
+  // Update audio immediately for responsiveness
   audioController.setSpeed(newSpeed);
+  // Debounce config persistence
+  saveSpeedConfig(newSpeed);
 });
 
 // Watch for pitch linked changes
 watch(pitchLinked, (newValue) => {
-  cfg.pitchLinked = newValue;
+  // Update audio immediately for responsiveness
   // When pitchLinked is true, pitch changes with speed (preservesPitch = false)
   // When pitchLinked is false, pitch stays same (preservesPitch = true)
   audioController.setPreservePitch(!newValue);
+  // Debounce config persistence
+  savePitchConfig(newValue);
 });
 
 // Reset to defaults
 const reset = () => {
+  // Cancel any pending debounced saves so they don't overwrite our reset
+  saveSpeedConfig.cancel();
+  savePitchConfig.cancel();
+
+  // Reset values
   speed.value = 1.0;
   pitchLinked.value = false;
+
+  // Force immediate config update
   cfg.speed = 1.0;
   cfg.pitchLinked = false;
+
+  // Reset audio controller
   audioController.reset();
 };
 
