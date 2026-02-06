@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue';
+import { ref, onMounted, watch, computed, onUnmounted } from 'vue';
+import debounce from 'lodash/debounce';
 import { useConfig } from '../main';
 import { getAudioController } from '../utils/audioController';
 
@@ -29,10 +30,22 @@ onMounted(() => {
   setTimeout(() => clearInterval(checkReady), 10000);
 });
 
+// Debounce config updates to prevent excessive I/O during slider movement
+const debouncedUpdateConfig = debounce((newSpeed: number) => {
+  cfg.speed = newSpeed;
+}, 500);
+
+// Flush pending updates when component unmounts
+onUnmounted(() => {
+  debouncedUpdateConfig.flush();
+});
+
 // Watch for speed changes
 watch(speed, (newSpeed) => {
-  cfg.speed = newSpeed;
+  // Update audio immediately for responsiveness
   audioController.setSpeed(newSpeed);
+  // Debounce the config persistence
+  debouncedUpdateConfig(newSpeed);
 });
 
 // Watch for pitch linked changes
